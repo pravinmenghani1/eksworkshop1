@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: ecommerce
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+      - name: frontend
+        image: 968176627785.dkr.ecr.us-west-2.amazonaws.com/ecommerce/frontend:latest
+        ports:
+        - containerPort: 80
+        env:
+        - name: PRODUCT_SERVICE_URL
+          value: "http://product-service"
+        - name: ORDER_SERVICE_URL
+          value: "http://order-service"
+        - name: PAYMENT_SERVICE_URL
+          value: "http://payment-service"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: ecommerce
+spec:
+  selector:
+    app: frontend
+  ports:
+  - port: 80
+    targetPort: 80
+  type: LoadBalancer

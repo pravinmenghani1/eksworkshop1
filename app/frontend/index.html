@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Tech Store - Premium Devices</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; }
+        header { background: #232f3e; color: white; padding: 20px; text-align: center; }
+        .container { max-width: 1200px; margin: 20px auto; padding: 20px; }
+        .products { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .product { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .product h3 { color: #232f3e; margin-bottom: 10px; }
+        .price { color: #ff9900; font-size: 1.5em; font-weight: bold; margin: 10px 0; }
+        .nft-price { color: #4af; font-size: 1.1em; }
+        .category { background: #232f3e; color: white; padding: 5px 10px; border-radius: 4px; display: inline-block; margin: 10px 0; font-size: 0.9em; }
+        .payment-info { background: #e7f3ff; border-left: 4px solid #4af; padding: 15px; margin: 20px 0; }
+        button { background: #ff9900; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 1em; }
+        button:hover { background: #ec7211; }
+        .status { background: #d4edda; border: 1px solid #c3e6cb; padding: 10px; border-radius: 4px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🛒 Tech Store - Premium Devices</h1>
+        <p>Smartphones | MacBooks | Gaming Laptops</p>
+    </header>
+    <div class="container">
+        <div class="payment-info">
+            <strong>💰 Payment Methods:</strong> Credit Card, Debit Card, NFT (Ethereum, Bitcoin)
+        </div>
+        <div class="status" id="status">Loading products...</div>
+        <div class="products" id="products"></div>
+    </div>
+    <script>
+        fetch('/api/products')
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('status').innerHTML = '<strong>✓ Connected to backend services</strong>';
+                const container = document.getElementById('products');
+                data.forEach(p => {
+                    container.innerHTML += `
+                        <div class="product" data-id="${p.id}">
+                            <span class="category">${p.category}</span>
+                            <h3>${p.name}</h3>
+                            <div class="price">$${p.price}</div>
+                            <div class="nft-price">or ${p.nft_price}</div>
+                            <button onclick="order(${p.id})">Add to Cart</button>
+                        </div>
+                    `;
+                });
+            })
+            .catch(e => {
+                document.getElementById('status').innerHTML = '<strong>⚠️ Backend service unavailable</strong>';
+            });
+        
+        function order(id) {
+            const product = document.querySelector(`[data-id="${id}"]`);
+            if (!product) return;
+            
+            const paymentType = prompt('Payment method:\n1. card\n2. nft\n\nEnter choice:', 'card');
+            if (!paymentType) return;
+            
+            // Create order
+            fetch('/api/orders', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({product_id: id, payment_type: paymentType})
+            })
+            .then(r => r.json())
+            .then(order => {
+                // Process payment
+                return fetch('/api/payment', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({order_id: order.order.id, type: paymentType})
+                });
+            })
+            .then(r => r.json())
+            .then(payment => {
+                alert(`✓ Order successful!\nPayment: ${payment.message}`);
+            })
+            .catch(e => alert('Order failed: ' + e.message));
+        }
+    </script>
+</body>
+</html>
